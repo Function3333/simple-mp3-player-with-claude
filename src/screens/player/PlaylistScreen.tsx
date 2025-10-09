@@ -28,7 +28,7 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ navigation }) =>
   // Initialize with sample playlist
   useEffect(() => {
     if (user && sampleSongs.length > 0) {
-      const playlist = createSamplePlaylist(user.uid);
+      const playlist = createSamplePlaylist(user.id);
       audioPlayer.loadPlaylist(playlist);
     }
   }, [user]);

@@ -1,17 +1,11 @@
-import {
-  createUserWithEmailAndPassword,
-  signInWithEmailAndPassword,
-  signOut as firebaseSignOut,
-  sendEmailVerification as firebaseSendEmailVerification,
-  sendPasswordResetEmail,
-  updateProfile,
-  User as FirebaseUser,
-  onAuthStateChanged,
-} from 'firebase/auth';
-import { auth } from './firebase';
-import { AuthCredentials, SignUpCredentials, User } from '../types';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { apiClient } from './api';
+import { AuthCredentials, SignUpCredentials, User, LoginResponse, SignUpResponse } from '../types';
 
-export const createUser = async (credentials: SignUpCredentials): Promise<FirebaseUser> => {
+const TOKEN_KEY = 'auth_token';
+const USER_KEY = 'user_data';
+
+export const createUser = async (credentials: SignUpCredentials): Promise<{ user: User; token: string }> => {
   if (credentials.password !== credentials.confirmPassword) {
     throw new Error('Passwords do not match');
   }
@@ -20,57 +14,112 @@ export const createUser = async (credentials: SignUpCredentials): Promise<Fireba
     throw new Error('Password should be at least 6 characters long');
   }
 
-  const userCredential = await createUserWithEmailAndPassword(
-    auth,
-    credentials.email,
-    credentials.password
-  );
+  const response = await apiClient.post<SignUpResponse>('/auth/signup', {
+    email: credentials.email,
+    password: credentials.password,
+    displayName: credentials.displayName,
+  });
 
-  // Update display name
-  if (credentials.displayName && userCredential.user) {
-    await updateProfile(userCredential.user, {
-      displayName: credentials.displayName,
-    });
-  }
+  // Store token and user data
+  await Promise.all([
+    AsyncStorage.setItem(TOKEN_KEY, response.token),
+    AsyncStorage.setItem(USER_KEY, JSON.stringify(response.user)),
+  ]);
 
-  return userCredential.user;
+  return response;
 };
 
-export const signInUser = async (credentials: AuthCredentials): Promise<FirebaseUser> => {
-  const userCredential = await signInWithEmailAndPassword(
-    auth,
-    credentials.email,
-    credentials.password
-  );
-  return userCredential.user;
+export const signInUser = async (credentials: AuthCredentials): Promise<{ user: User; token: string }> => {
+  const response = await apiClient.post<LoginResponse>('/auth/login', {
+    email: credentials.email,
+    password: credentials.password,
+  });
+
+  // Store token and user data
+  await Promise.all([
+    AsyncStorage.setItem(TOKEN_KEY, response.token),
+    AsyncStorage.setItem(USER_KEY, JSON.stringify(response.user)),
+  ]);
+
+  return response;
 };
 
 export const signOutUser = async (): Promise<void> => {
-  await firebaseSignOut(auth);
+  const token = await AsyncStorage.getItem(TOKEN_KEY);
+  
+  if (token) {
+    try {
+      // Notify backend about logout
+      await apiClient.post('/auth/logout', {}, token);
+    } catch (error) {
+      // Continue with local logout even if backend call fails
+      console.warn('Failed to notify backend about logout:', error);
+    }
+  }
+
+  // Clear stored data
+  await Promise.all([
+    AsyncStorage.removeItem(TOKEN_KEY),
+    AsyncStorage.removeItem(USER_KEY),
+  ]);
 };
 
 export const sendEmailVerification = async (): Promise<void> => {
-  if (auth.currentUser) {
-    await firebaseSendEmailVerification(auth.currentUser);
-  } else {
+  const token = await AsyncStorage.getItem(TOKEN_KEY);
+  
+  if (!token) {
     throw new Error('No user is currently signed in');
   }
+
+  await apiClient.post('/auth/send-verification', {}, token);
 };
 
 export const resetPassword = async (email: string): Promise<void> => {
-  await sendPasswordResetEmail(auth, email);
+  await apiClient.post('/auth/reset-password', { email });
 };
 
-export const onAuthStateChange = (callback: (user: FirebaseUser | null) => void) => {
-  return onAuthStateChanged(auth, callback);
+export const getCurrentUser = async (): Promise<{ user: User; token: string } | null> => {
+  try {
+    const [token, userData] = await Promise.all([
+      AsyncStorage.getItem(TOKEN_KEY),
+      AsyncStorage.getItem(USER_KEY),
+    ]);
+
+    if (!token || !userData) {
+      return null;
+    }
+
+    const user = JSON.parse(userData);
+    
+    // Verify token is still valid
+    try {
+      await apiClient.get('/auth/verify', token);
+      return { user, token };
+    } catch (error) {
+      // Token is invalid, clear storage
+      await Promise.all([
+        AsyncStorage.removeItem(TOKEN_KEY),
+        AsyncStorage.removeItem(USER_KEY),
+      ]);
+      return null;
+    }
+  } catch (error) {
+    console.error('Error getting current user:', error);
+    return null;
+  }
 };
 
-export const convertFirebaseUser = (firebaseUser: FirebaseUser): User => {
-  return {
-    uid: firebaseUser.uid,
-    email: firebaseUser.email || '',
-    displayName: firebaseUser.displayName || undefined,
-    emailVerified: firebaseUser.emailVerified,
-    photoURL: firebaseUser.photoURL || undefined,
-  };
+export const updateUserProfile = async (updates: Partial<User>): Promise<User> => {
+  const token = await AsyncStorage.getItem(TOKEN_KEY);
+  
+  if (!token) {
+    throw new Error('No user is currently signed in');
+  }
+
+  const response = await apiClient.put<{ user: User }>('/auth/profile', updates, token);
+  
+  // Update stored user data
+  await AsyncStorage.setItem(USER_KEY, JSON.stringify(response.user));
+  
+  return response.user;
 };

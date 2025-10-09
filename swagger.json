@@ -1,0 +1,599 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "React Native MP3 Player - External APIs Documentation",
+    "description": "Comprehensive documentation of all external APIs used by the React Native MP3 Player application",
+    "version": "2.0.0",
+    "contact": {
+      "name": "MP3 Player Development Team"
+    }
+  },
+  "servers": [
+    {
+      "url": "http://localhost:3000/api",
+      "description": "Backend Authentication API (Development)"
+    },
+    {
+      "url": "https://your-backend-api.com/api",
+      "description": "Backend Authentication API (Production)"
+    },
+    {
+      "url": "https://www.soundjay.com",
+      "description": "Sample Audio Files (Placeholder)"
+    }
+  ],
+  "paths": {
+    "/auth/signup": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Create user account with email and password",
+        "description": "Creates a new user account using backend authentication system",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "User email address"
+                  },
+                  "password": {
+                    "type": "string",
+                    "minLength": 6,
+                    "description": "User password (minimum 6 characters)"
+                  },
+                  "displayName": {
+                    "type": "string",
+                    "description": "User display name"
+                  }
+                },
+                "required": ["email", "password", "displayName"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User account created successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignUpResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Email already exists",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/login": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Sign in with email and password",
+        "description": "Authenticates user using backend authentication system and returns JWT token",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "User email address"
+                  },
+                  "password": {
+                    "type": "string",
+                    "description": "User password"
+                  }
+                },
+                "required": ["email", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "User signed in successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LoginResponse"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid credentials",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/logout": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Logout user",
+        "description": "Logs out the user and invalidates the JWT token",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User logged out successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Logged out successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/send-verification": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Send email verification",
+        "description": "Sends email verification to the authenticated user",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Verification email sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Verification email sent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/reset-password": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Send password reset email",
+        "description": "Sends password reset email to the specified email address",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Email address for password reset"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Password reset email sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Password reset email sent"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Email not found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid email format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify": {
+      "get": {
+        "tags": ["Backend Authentication"],
+        "summary": "Verify JWT token",
+        "description": "Verifies if the JWT token is valid and returns user information",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Token is valid",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Token is valid"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Invalid or expired token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/profile": {
+      "put": {
+        "tags": ["Backend Authentication"],
+        "summary": "Update user profile",
+        "description": "Updates user profile information",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "description": "User display name"
+                  },
+                  "photoURL": {
+                    "type": "string",
+                    "format": "uri",
+                    "description": "User profile photo URL"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Profile updated successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "user": {
+                      "$ref": "#/components/schemas/User"
+                    },
+                    "message": {
+                      "type": "string",
+                      "example": "Profile updated successfully"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/misc/sounds/{filename}": {
+      "get": {
+        "tags": ["Audio Files"],
+        "summary": "Retrieve audio file",
+        "description": "Retrieves sample audio files for the MP3 player (placeholder URLs)",
+        "parameters": [
+          {
+            "name": "filename",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "enum": ["click-1.mp3", "click-2.mp3", "click-3.mp3"]
+            },
+            "description": "Audio file name"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Audio file retrieved successfully",
+            "content": {
+              "audio/mpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Audio file not found"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "LoginResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "token": {
+            "type": "string",
+            "description": "JWT authentication token"
+          },
+          "message": {
+            "type": "string",
+            "description": "Success message",
+            "example": "Login successful"
+          }
+        },
+        "required": ["user", "token"]
+      },
+      "SignUpResponse": {
+        "type": "object",
+        "properties": {
+          "user": {
+            "$ref": "#/components/schemas/User"
+          },
+          "token": {
+            "type": "string",
+            "description": "JWT authentication token"
+          },
+          "message": {
+            "type": "string",
+            "description": "Success message",
+            "example": "Account created successfully"
+          }
+        },
+        "required": ["user", "token"]
+      },
+      "ApiError": {
+        "type": "object",
+        "properties": {
+          "message": {
+            "type": "string",
+            "description": "Error message"
+          },
+          "code": {
+            "type": "string",
+            "description": "Error code",
+            "example": "INVALID_CREDENTIALS"
+          },
+          "details": {
+            "type": "object",
+            "description": "Additional error details"
+          }
+        },
+        "required": ["message"]
+      },
+      "User": {
+        "type": "object",
+        "description": "Application user model",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique user identifier"
+          },
+          "email": {
+            "type": "string",
+            "format": "email",
+            "description": "User email address"
+          },
+          "displayName": {
+            "type": "string",
+            "description": "User display name"
+          },
+          "emailVerified": {
+            "type": "boolean",
+            "description": "Email verification status"
+          },
+          "photoURL": {
+            "type": "string",
+            "format": "uri",
+            "description": "User profile photo URL",
+            "nullable": true
+          }
+        },
+        "required": ["id", "email", "emailVerified"]
+      },
+      "Song": {
+        "type": "object",
+        "description": "Audio track model",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique song identifier"
+          },
+          "title": {
+            "type": "string",
+            "description": "Song title"
+          },
+          "artist": {
+            "type": "string",
+            "description": "Artist name"
+          },
+          "duration": {
+            "type": "integer",
+            "description": "Song duration in milliseconds"
+          },
+          "uri": {
+            "type": "string",
+            "format": "uri",
+            "description": "Audio file URI (external URL or local path)"
+          },
+          "albumArt": {
+            "type": "string",
+            "format": "uri",
+            "description": "Album artwork URL",
+            "nullable": true
+          }
+        },
+        "required": ["id", "title", "artist", "duration", "uri"]
+      }
+    },
+    "securitySchemes": {
+      "BearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT",
+        "description": "JWT authentication token from backend API"
+      }
+    }
+  },
+  "security": [
+    {
+      "BearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Backend Authentication",
+      "description": "Backend authentication API endpoints for user management using JWT tokens"
+    },
+    {
+      "name": "Audio Files",
+      "description": "External audio file endpoints for music playback"
+    }
+  ],
+  "externalDocs": {
+    "description": "Backend API Documentation",
+    "url": "https://your-backend-api.com/docs"
+  }
+}

@@ -6,18 +6,18 @@ import {
   signOutUser,
   sendEmailVerification,
   resetPassword,
-  onAuthStateChange,
-  convertFirebaseUser,
+  getCurrentUser,
 } from '../services/auth';
 
 type AuthAction =
   | { type: 'SET_LOADING'; payload: boolean }
-  | { type: 'SET_USER'; payload: User | null }
+  | { type: 'SET_USER_AND_TOKEN'; payload: { user: User | null; token: string | null } }
   | { type: 'SET_ERROR'; payload: string | null }
   | { type: 'CLEAR_ERROR' };
 
 const initialState: AuthState = {
   user: null,
+  token: null,
   isLoading: true,
   isAuthenticated: false,
   error: null,
@@ -27,11 +27,12 @@ const authReducer = (state: AuthState, action: AuthAction): AuthState => {
   switch (action.type) {
     case 'SET_LOADING':
       return { ...state, isLoading: action.payload };
-    case 'SET_USER':
+    case 'SET_USER_AND_TOKEN':
       return {
         ...state,
-        user: action.payload,
-        isAuthenticated: !!action.payload,
+        user: action.payload.user,
+        token: action.payload.token,
+        isAuthenticated: !!action.payload.user && !!action.payload.token,
         isLoading: false,
         error: null,
       };
@@ -54,23 +55,41 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [state, dispatch] = useReducer(authReducer, initialState);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChange((firebaseUser) => {
-      if (firebaseUser) {
-        const user = convertFirebaseUser(firebaseUser);
-        dispatch({ type: 'SET_USER', payload: user });
-      } else {
-        dispatch({ type: 'SET_USER', payload: null });
+    const initializeAuth = async () => {
+      try {
+        const currentUser = await getCurrentUser();
+        if (currentUser) {
+          dispatch({ 
+            type: 'SET_USER_AND_TOKEN', 
+            payload: { user: currentUser.user, token: currentUser.token } 
+          });
+        } else {
+          dispatch({ 
+            type: 'SET_USER_AND_TOKEN', 
+            payload: { user: null, token: null } 
+          });
+        }
+      } catch (error) {
+        console.error('Failed to initialize auth:', error);
+        dispatch({ 
+          type: 'SET_USER_AND_TOKEN', 
+          payload: { user: null, token: null } 
+        });
       }
-    });
+    };
 
-    return unsubscribe;
+    initializeAuth();
   }, []);
 
   const signIn = async (credentials: AuthCredentials): Promise<void> => {
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
       dispatch({ type: 'CLEAR_ERROR' });
-      await signInUser(credentials);
+      const response = await signInUser(credentials);
+      dispatch({ 
+        type: 'SET_USER_AND_TOKEN', 
+        payload: { user: response.user, token: response.token } 
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Sign in failed';
       dispatch({ type: 'SET_ERROR', payload: message });
@@ -81,8 +100,11 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
       dispatch({ type: 'CLEAR_ERROR' });
-      await createUser(credentials);
-      // Note: User will be set automatically through onAuthStateChange
+      const response = await createUser(credentials);
+      dispatch({ 
+        type: 'SET_USER_AND_TOKEN', 
+        payload: { user: response.user, token: response.token } 
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Sign up failed';
       dispatch({ type: 'SET_ERROR', payload: message });
@@ -93,6 +115,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
       await signOutUser();
+      dispatch({ 
+        type: 'SET_USER_AND_TOKEN', 
+        payload: { user: null, token: null } 
+      });
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Sign out failed';
       dispatch({ type: 'SET_ERROR', payload: message });

@@ -1,0 +1,111 @@
+import { ApiConfig } from '../types/auth';
+
+// API Configuration - Update with your backend server URL
+const API_CONFIG: ApiConfig = {
+  baseURL: 'http://localhost:3000/api', // Replace with your backend URL
+  timeout: 10000, // 10 seconds
+};
+
+export class ApiClient {
+  private baseURL: string;
+  private timeout: number;
+
+  constructor(config: ApiConfig = API_CONFIG) {
+    this.baseURL = config.baseURL;
+    this.timeout = config.timeout || 10000;
+  }
+
+  private async request<T>(
+    endpoint: string,
+    options: RequestInit = {}
+  ): Promise<T> {
+    const url = `${this.baseURL}${endpoint}`;
+    
+    const config: RequestInit = {
+      ...options,
+      headers: {
+        'Content-Type': 'application/json',
+        ...options.headers,
+      },
+    };
+
+    // Add timeout
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), this.timeout);
+    config.signal = controller.signal;
+
+    try {
+      const response = await fetch(url, config);
+      clearTimeout(timeoutId);
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      return await response.json();
+    } catch (error) {
+      clearTimeout(timeoutId);
+      if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+          throw new Error('Request timeout');
+        }
+        throw error;
+      }
+      throw new Error('Network error occurred');
+    }
+  }
+
+  async get<T>(endpoint: string, token?: string): Promise<T> {
+    const headers: HeadersInit = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    return this.request<T>(endpoint, {
+      method: 'GET',
+      headers,
+    });
+  }
+
+  async post<T>(endpoint: string, data: any, token?: string): Promise<T> {
+    const headers: HeadersInit = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    return this.request<T>(endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify(data),
+    });
+  }
+
+  async put<T>(endpoint: string, data: any, token?: string): Promise<T> {
+    const headers: HeadersInit = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    return this.request<T>(endpoint, {
+      method: 'PUT',
+      headers,
+      body: JSON.stringify(data),
+    });
+  }
+
+  async delete<T>(endpoint: string, token?: string): Promise<T> {
+    const headers: HeadersInit = {};
+    if (token) {
+      headers.Authorization = `Bearer ${token}`;
+    }
+
+    return this.request<T>(endpoint, {
+      method: 'DELETE',
+      headers,
+    });
+  }
+}
+
+// Export singleton instance
+export const apiClient = new ApiClient();
