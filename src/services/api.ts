@@ -2,7 +2,7 @@ import { ApiConfig } from '../types/auth';
 
 // API Configuration - Update with your backend server URL
 const API_CONFIG: ApiConfig = {
-  baseURL: 'http://localhost:3000/api', // Replace with your backend URL
+  baseURL: 'http://192.168.0.155:8080', // Replace with your backend URL
   timeout: 10000, // 10 seconds
 };
 

@@ -1,15 +1,15 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient } from './api';
-import { AuthCredentials, SignUpCredentials, User, LoginResponse, SignUpResponse } from '../types';
+import { AuthCredentials, SignUpCredentials, User, LoginResponse, SignUpResponse, DisplayNameVerificationResponse, EmailVerificationResponse, EmailVerificationCodeSentResponse } from '../types';
 
 const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'user_data';
 
-export const createUser = async (credentials: SignUpCredentials): Promise<{ user: User; token: string }> => {
+export const createUser = async (credentials: SignUpCredentials): Promise<SignUpResponse> => {
   if (credentials.password !== credentials.confirmPassword) {
     throw new Error('Passwords do not match');
   }
-  
+
   if (credentials.password.length < 6) {
     throw new Error('Password should be at least 6 characters long');
   }
@@ -19,12 +19,6 @@ export const createUser = async (credentials: SignUpCredentials): Promise<{ user
     password: credentials.password,
     displayName: credentials.displayName,
   });
-
-  // Store token and user data
-  await Promise.all([
-    AsyncStorage.setItem(TOKEN_KEY, response.token),
-    AsyncStorage.setItem(USER_KEY, JSON.stringify(response.user)),
-  ]);
 
   return response;
 };
@@ -111,15 +105,61 @@ export const getCurrentUser = async (): Promise<{ user: User; token: string } | 
 
 export const updateUserProfile = async (updates: Partial<User>): Promise<User> => {
   const token = await AsyncStorage.getItem(TOKEN_KEY);
-  
+
   if (!token) {
     throw new Error('No user is currently signed in');
   }
 
   const response = await apiClient.put<{ user: User }>('/auth/profile', updates, token);
-  
+
   // Update stored user data
   await AsyncStorage.setItem(USER_KEY, JSON.stringify(response.user));
-  
+
   return response.user;
+};
+
+export const verifyDisplayName = async (displayName: string): Promise<DisplayNameVerificationResponse> => {
+  if (!displayName || displayName.trim().length === 0) {
+    throw new Error('Display name cannot be empty');
+  }
+
+  const response = await apiClient.post<DisplayNameVerificationResponse>('/auth/verify-displayname', {
+    displayName: displayName.trim(),
+  });
+
+  return response;
+};
+
+export const sendEmailVerificationCode = async (email: string): Promise<EmailVerificationCodeSentResponse> => {
+  if (!email || email.trim().length === 0) {
+    throw new Error('Email cannot be empty');
+  }
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(email.trim())) {
+    throw new Error('Invalid email format');
+  }
+
+  const response = await apiClient.post<EmailVerificationCodeSentResponse>('/auth/send-email-code', {
+    email: email.trim(),
+  });
+
+  return response;
+};
+
+export const verifyEmailWithCode = async (email: string, code: string): Promise<EmailVerificationResponse> => {
+  if (!email || email.trim().length === 0) {
+    throw new Error('Email cannot be empty');
+  }
+
+  if (!code || code.trim().length === 0) {
+    throw new Error('Verification code cannot be empty');
+  }
+
+  const response = await apiClient.post<EmailVerificationResponse>('/auth/verify-email', {
+    email: email.trim(),
+    code: code.trim(),
+  });
+
+  return response;
 };

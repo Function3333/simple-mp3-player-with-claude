@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useEffect, useReducer, ReactNode } from 'react';
-import { AuthContextType, AuthState, AuthCredentials, SignUpCredentials, User } from '../types';
+import { AuthContextType, AuthState, AuthCredentials, SignUpCredentials, User, SignUpResponse } from '../types';
 import {
   createUser,
   signInUser,
@@ -96,18 +96,25 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
     }
   };
 
-  const signUp = async (credentials: SignUpCredentials): Promise<void> => {
+  const signUp = async (credentials: SignUpCredentials): Promise<SignUpResponse> => {
     try {
       dispatch({ type: 'SET_LOADING', payload: true });
       dispatch({ type: 'CLEAR_ERROR' });
       const response = await createUser(credentials);
-      dispatch({ 
-        type: 'SET_USER_AND_TOKEN', 
-        payload: { user: response.user, token: response.token } 
-      });
+
+      if (response.status === 'OK') {
+        dispatch({ type: 'SET_LOADING', payload: false });
+        return { status: 'OK', message: response.message };
+      } else {
+        dispatch({ type: 'SET_ERROR', payload: response.message || 'Sign up failed' });
+        dispatch({ type: 'SET_LOADING', payload: false });
+        return { status: response.status, message: response.message || 'Sign up failed' };
+      }
     } catch (error) {
       const message = error instanceof Error ? error.message : 'Sign up failed';
       dispatch({ type: 'SET_ERROR', payload: message });
+      dispatch({ type: 'SET_LOADING', payload: false });
+      return { status: 'INTERNAL_SERVER_ERROR', message };
     }
   };
 
@@ -120,7 +127,7 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         payload: { user: null, token: null } 
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Sign out failed';
+      const message = "Sign out failed";
       dispatch({ type: 'SET_ERROR', payload: message });
     }
   };

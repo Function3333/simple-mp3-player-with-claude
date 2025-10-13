@@ -11,6 +11,10 @@ export const SignupScreen: React.FC<SignupScreenProps> = ({ navigation }) => {
     navigation.navigate('Login');
   };
 
+  const handleNavigateToLoginWithError = (errorMessage: string) => {
+    navigation.navigate('Login', { errorMessage });
+  };
+
   const handleSignupSuccess = () => {
     navigation.navigate('EmailVerification');
   };
@@ -19,6 +23,7 @@ export const SignupScreen: React.FC<SignupScreenProps> = ({ navigation }) => {
     <SafeAreaView style={styles.container}>
       <SignupForm
         onNavigateToLogin={handleNavigateToLogin}
+        onNavigateToLoginWithError={handleNavigateToLoginWithError}
         onSignupSuccess={handleSignupSuccess}
       />
     </SafeAreaView>

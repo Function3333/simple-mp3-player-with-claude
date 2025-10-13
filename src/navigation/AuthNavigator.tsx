@@ -5,7 +5,7 @@ import { SignupScreen } from '../screens/auth/SignupScreen';
 import { EmailVerificationScreen } from '../screens/auth/EmailVerificationScreen';
 
 export type AuthStackParamList = {
-  Login: undefined;
+  Login: { errorMessage?: string } | undefined;
   Signup: undefined;
   EmailVerification: undefined;
   ForgotPassword: undefined;

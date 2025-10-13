@@ -15,11 +15,13 @@ import { useAuth } from '../../context/AuthContext';
 interface LoginFormProps {
   onNavigateToSignup: () => void;
   onForgotPassword?: () => void;
+  signupErrorMessage?: string;
 }
 
 export const LoginForm: React.FC<LoginFormProps> = ({
   onNavigateToSignup,
   onForgotPassword,
+  signupErrorMessage,
 }) => {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -99,7 +101,9 @@ export const LoginForm: React.FC<LoginFormProps> = ({
       <ScrollView contentContainerStyle={styles.scrollContainer}>
         <View style={styles.form}>
           <Text style={styles.title}>Welcome Back</Text>
-          <Text style={styles.subtitle}>Sign in to your account</Text>
+          <Text style={[styles.subtitle, signupErrorMessage && styles.errorSubtitle]}>
+            {signupErrorMessage || 'Sign in to your account'}
+          </Text>
 
           {error && <Text style={styles.error}>{error}</Text>}
 
@@ -187,6 +191,10 @@ const styles = StyleSheet.create({
     color: '#8E8E93',
     textAlign: 'center',
     marginBottom: 32,
+  },
+  errorSubtitle: {
+    color: '#FF3B30',
+    fontWeight: '600',
   },
   error: {
     fontSize: 14,

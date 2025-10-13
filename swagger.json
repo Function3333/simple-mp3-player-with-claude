@@ -10,7 +10,7 @@
   },
   "servers": [
     {
-      "url": "http://localhost:3000/api",
+      "url": "http://localhost:8080",
       "description": "Backend Authentication API (Development)"
     },
     {
@@ -45,7 +45,7 @@
                     "minLength": 6,
                     "description": "User password (minimum 6 characters)"
                   },
-                  "displayName": {
+                  "username": {
                     "type": "string",
                     "description": "User display name"
                   }
@@ -336,6 +336,151 @@
         }
       }
     },
+    "/auth/verify-displayname": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Verify display name availability",
+        "description": "Checks if a display name is available for registration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "displayName": {
+                    "type": "string",
+                    "minLength": 2,
+                    "description": "Display name to verify"
+                  }
+                },
+                "required": ["displayName"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Display name verification result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DisplayNameVerificationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/send-email-code": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Send email verification code",
+        "description": "Sends a verification code to the specified email address for registration",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Email address to send verification code"
+                  }
+                },
+                "required": ["email"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Verification code sent successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailVerificationCodeSentResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters or invalid email format",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/auth/verify-email": {
+      "post": {
+        "tags": ["Backend Authentication"],
+        "summary": "Verify email with code",
+        "description": "Verifies the email address using the verification code sent to the user",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Email address to verify"
+                  },
+                  "code": {
+                    "type": "string",
+                    "description": "Verification code received via email"
+                  }
+                },
+                "required": ["email", "code"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Email verification result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EmailVerificationResponse"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters or invalid verification code",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/auth/profile": {
       "put": {
         "tags": ["Backend Authentication"],
@@ -502,6 +647,66 @@
           }
         },
         "required": ["message"]
+      },
+      "DisplayNameVerificationResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Response status",
+            "example": "OK"
+          },
+          "result": {
+            "type": "string",
+            "description": "Verification result message",
+            "example": "Display name is available"
+          },
+          "data": {
+            "type": "string",
+            "description": "The verified display name (trimmed)"
+          }
+        },
+        "required": ["status", "result"]
+      },
+      "EmailVerificationCodeSentResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Response status",
+            "example": "OK"
+          },
+          "result": {
+            "type": "string",
+            "description": "Code sending result message",
+            "example": "Verification code sent successfully"
+          },
+          "data": {
+            "type": "string",
+            "description": "The email address (trimmed)"
+          }
+        },
+        "required": ["status", "result"]
+      },
+      "EmailVerificationResponse": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "description": "Response status",
+            "example": "OK"
+          },
+          "result": {
+            "type": "string",
+            "description": "Verification result message",
+            "example": "Email verified successfully"
+          },
+          "data": {
+            "type": "string",
+            "description": "The verified email (trimmed)"
+          }
+        },
+        "required": ["status", "result"]
       },
       "User": {
         "type": "object",

@@ -26,7 +26,7 @@ export interface AuthState {
 
 export interface AuthContextType extends AuthState {
   signIn: (credentials: AuthCredentials) => Promise<void>;
-  signUp: (credentials: SignUpCredentials) => Promise<void>;
+  signUp: (credentials: SignUpCredentials) => Promise<SignUpResponse>;
   signOut: () => Promise<void>;
   sendEmailVerification: () => Promise<void>;
   resetPassword: (email: string) => Promise<void>;
@@ -41,8 +41,9 @@ export interface LoginResponse {
 }
 
 export interface SignUpResponse {
-  user: User;
-  token: string;
+  status: string;
+  user?: User;
+  token?: string;
   message?: string;
 }
 
@@ -50,6 +51,24 @@ export interface ApiError {
   message: string;
   code?: string;
   details?: any;
+}
+
+export interface DisplayNameVerificationResponse {
+  status: string;
+  result: string;
+  data?: string;
+}
+
+export interface EmailVerificationCodeSentResponse {
+  status: string;
+  result: string;
+  data?: string;
+}
+
+export interface EmailVerificationResponse {
+  status: string;
+  result: string;
+  data?: string;
 }
 
 // API configuration

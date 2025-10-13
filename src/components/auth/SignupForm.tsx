@@ -7,18 +7,23 @@ import {
   Platform,
   ScrollView,
   Switch,
+  TouchableOpacity,
+  ActivityIndicator,
 } from 'react-native';
 import { Input } from '../common/Input';
 import { Button } from '../common/Button';
 import { useAuth } from '../../context/AuthContext';
+import { verifyDisplayName, sendEmailVerificationCode, verifyEmailWithCode } from '../../services/auth';
 
 interface SignupFormProps {
   onNavigateToLogin: () => void;
+  onNavigateToLoginWithError: (errorMessage: string) => void;
   onSignupSuccess: () => void;
 }
 
 export const SignupForm: React.FC<SignupFormProps> = ({
   onNavigateToLogin,
+  onNavigateToLoginWithError,
   onSignupSuccess,
 }) => {
   const [formData, setFormData] = useState({
@@ -34,6 +39,15 @@ export const SignupForm: React.FC<SignupFormProps> = ({
     confirmPassword: '',
   });
   const [agreeToTerms, setAgreeToTerms] = useState(false);
+  const [displayNameVerification, setDisplayNameVerification] = useState<{
+    status: 'idle' | 'checking' | 'success' | 'error';
+    message: string;
+  }>({ status: 'idle', message: '' });
+  const [emailVerification, setEmailVerification] = useState<{
+    status: 'idle' | 'code-sent' | 'checking' | 'success' | 'error';
+    message: string;
+  }>({ status: 'idle', message: '' });
+  const [verificationCode, setVerificationCode] = useState('');
 
   const { signUp, isLoading, error, clearError } = useAuth();
 
@@ -54,6 +68,137 @@ export const SignupForm: React.FC<SignupFormProps> = ({
     setFormData(prev => ({ ...prev, [field]: value }));
     setErrors(prev => ({ ...prev, [field]: '' }));
     clearError();
+
+    // Reset display name verification when display name changes
+    if (field === 'displayName') {
+      setDisplayNameVerification({ status: 'idle', message: '' });
+    }
+    // Reset email verification when email changes
+    if (field === 'email') {
+      setEmailVerification({ status: 'idle', message: '' });
+      setVerificationCode('');
+    }
+  };
+
+  const handleVerifyDisplayName = async () => {
+    if (!formData.displayName.trim()) {
+      setErrors(prev => ({ ...prev, displayName: 'Display name is required' }));
+      return;
+    }
+
+    if (formData.displayName.trim().length < 2) {
+      setErrors(prev => ({ ...prev, displayName: 'Display name must be at least 2 characters' }));
+      return;
+    }
+
+    setDisplayNameVerification({ status: 'checking', message: '' });
+
+    try {
+      const result = await verifyDisplayName(formData.displayName.trim());
+
+      if (result.status == "OK") {
+        setDisplayNameVerification({
+          status: 'success',
+          message: 'Display name is available',
+        });
+      } else {
+        setDisplayNameVerification({
+          status: 'error',
+          message: 'Display name is already taken',
+        });
+      }
+    } catch (err) {
+      setDisplayNameVerification({
+        status: 'error',
+        message: 'Verify failed, Please try later',
+      });
+    }
+  };
+
+  const handleSendEmailCode = async () => {
+    if (!formData.email.trim()) {
+      setErrors(prev => ({ ...prev, email: 'Email is required' }));
+      return;
+    }
+
+    if (!validateEmail(formData.email)) {
+      setErrors(prev => ({ ...prev, email: 'Please enter a valid email address' }));
+      return;
+    }
+
+    setEmailVerification({ status: 'checking', message: '' });
+
+    try {
+      const result = await sendEmailVerificationCode(formData.email.trim());
+
+      if (result.status == "OK") {
+        setEmailVerification({
+          status: 'code-sent',
+          message: 'Verification code sent to your email',
+        });
+      } else {
+        setEmailVerification({
+          status: 'error',
+          message: 'Failed to send verification code',
+        });
+      }
+    } catch (err) {
+      setEmailVerification({
+        status: 'error',
+        message: 'Failed to send verification code, Please try later',
+      });
+    }
+  };
+
+  const handleSubmitVerificationCode = async () => {
+    if (!verificationCode.trim()) {
+      setEmailVerification({
+        status: 'code-sent',
+        message: 'Please enter the verification code',
+      });
+      return;
+    }
+
+    setEmailVerification({ status: 'checking', message: '' });
+
+    try {
+      const result = await verifyEmailWithCode(formData.email.trim(), verificationCode.trim());
+      
+      switch (result.status) {
+        case 'OK':
+          setEmailVerification({
+            status: 'success',
+            message: 'Email verified successfully',
+          });
+          break;
+
+        case 'CONFLICT':
+          setEmailVerification({
+            status: 'code-sent',
+            message: 'This email is already registered',
+          });          
+          break;
+
+        case 'NOT_FOUND':
+          setEmailVerification({
+            status: 'code-sent',
+            message: 'Invalid verification code',
+          });
+          break;
+      
+        default:
+          setEmailVerification({
+            status: 'code-sent',
+            message: 'Failed to verify code, Please try later',
+          });
+          break;
+      }
+    } catch (err) {
+      setEmailVerification({
+        status: 'code-sent',
+        message: 'Failed to verify code, Please try later',
+      });
+    }
   };
 
   const validateForm = () => {
@@ -110,15 +255,21 @@ export const SignupForm: React.FC<SignupFormProps> = ({
     }
 
     try {
-      await signUp({
+      const result = await signUp({
         displayName: formData.displayName.trim(),
         email: formData.email.trim(),
         password: formData.password,
         confirmPassword: formData.confirmPassword,
       });
-      onSignupSuccess();
+      
+      if(result.status != 'OK') {
+        onSignupSuccess();
+      } else {
+        onNavigateToLoginWithError('Sign up failed. Please try later');
+      }
+      
     } catch (err) {
-      // Error is handled by context
+      onNavigateToLoginWithError('Sign up failed. Please try later');
     }
   };
 
@@ -141,25 +292,106 @@ export const SignupForm: React.FC<SignupFormProps> = ({
 
           {error && <Text style={styles.error}>{error}</Text>}
 
-          <Input
-            label="Display Name"
-            placeholder="Enter your name"
-            value={formData.displayName}
-            onChangeText={(value) => handleInputChange('displayName', value)}
-            leftIcon="person"
-            error={errors.displayName}
-          />
+          <View>
+            <View style={styles.displayNameContainer}>
+              <View style={styles.displayNameInput}>
+                <Input
+                  label="Display Name"
+                  placeholder="Enter your name"
+                  value={formData.displayName}
+                  onChangeText={(value) => handleInputChange('displayName', value)}
+                  leftIcon="person"
+                  error={errors.displayName}
+                />
+              </View>
+              <TouchableOpacity
+                style={styles.verifyButton}
+                onPress={handleVerifyDisplayName}
+                disabled={displayNameVerification.status === 'checking' || !formData.displayName.trim()}
+              >
+                {displayNameVerification.status === 'checking' ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.verifyButtonText}>Verify</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+            {displayNameVerification.status !== 'idle' && displayNameVerification.message && (
+              <Text
+                style={[
+                  styles.verificationMessage,
+                  displayNameVerification.status === 'success' ? styles.successMessage : styles.errorMessage,
+                ]}
+              >
+                {displayNameVerification.message}
+              </Text>
+            )}
+          </View>
 
-          <Input
-            label="Email"
-            placeholder="Enter your email"
-            value={formData.email}
-            onChangeText={(value) => handleInputChange('email', value)}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            leftIcon="mail"
-            error={errors.email}
-          />
+          <View>
+            <View style={styles.displayNameContainer}>
+              <View style={styles.displayNameInput}>
+                <Input
+                  label="Email"
+                  placeholder="Enter your email"
+                  value={formData.email}
+                  onChangeText={(value) => handleInputChange('email', value)}
+                  keyboardType="email-address"
+                  autoCapitalize="none"
+                  leftIcon="mail"
+                  error={errors.email}
+                />
+              </View>
+              <TouchableOpacity
+                style={styles.verifyButton}
+                onPress={handleSendEmailCode}
+                disabled={emailVerification.status === 'checking' || emailVerification.status === 'code-sent' || emailVerification.status === 'success' || !formData.email.trim()}
+              >
+                {emailVerification.status === 'checking' ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.verifyButtonText}>Verify</Text>
+                )}
+              </TouchableOpacity>
+            </View>
+
+            {(emailVerification.status === 'code-sent' || emailVerification.status === 'checking') && (
+              <View style={styles.codeContainer}>
+                <View style={styles.codeInput}>
+                  <Input
+                    label="Verification Code"
+                    placeholder="Enter code from email"
+                    value={verificationCode}
+                    onChangeText={setVerificationCode}
+                    keyboardType="number-pad"
+                    leftIcon="key"
+                  />
+                </View>
+                <TouchableOpacity
+                  style={styles.submitButton}
+                  onPress={handleSubmitVerificationCode}
+                  disabled={emailVerification.status === 'checking' || !verificationCode.trim()}
+                >
+                  {emailVerification.status === 'checking' ? (
+                    <ActivityIndicator size="small" color="#FFFFFF" />
+                  ) : (
+                    <Text style={styles.submitButtonText}>Submit</Text>
+                  )}
+                </TouchableOpacity>
+              </View>
+            )}
+
+            {emailVerification.status !== 'idle' && emailVerification.message && (
+              <Text
+                style={[
+                  styles.verificationMessage,
+                  emailVerification.status === 'success' ? styles.successMessage : styles.errorMessage,
+                ]}
+              >
+                {emailVerification.message}
+              </Text>
+            )}
+          </View>
 
           <Input
             label="Password"
@@ -206,7 +438,7 @@ export const SignupForm: React.FC<SignupFormProps> = ({
             title="Sign Up"
             onPress={handleSignup}
             loading={isLoading}
-            disabled={!agreeToTerms}
+            disabled={!agreeToTerms || displayNameVerification.status !== 'success' || emailVerification.status !== 'success'}
             style={styles.signupButton}
           />
 
@@ -310,5 +542,65 @@ const styles = StyleSheet.create({
   loginButton: {
     paddingHorizontal: 0,
     backgroundColor: 'transparent',
+  },
+  displayNameContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+  },
+  displayNameInput: {
+    flex: 1,
+  },
+  verifyButton: {
+    backgroundColor: '#007AFF',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 80,
+    height: 48,
+    marginTop: 24,
+  },
+  verifyButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+  verificationMessage: {
+    fontSize: 12,
+    marginTop: 4,
+    marginBottom: 12,
+  },
+  successMessage: {
+    color: '#34C759',
+  },
+  errorMessage: {
+    color: '#FF3B30',
+  },
+  codeContainer: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 8,
+    marginTop: 8,
+  },
+  codeInput: {
+    flex: 1,
+  },
+  submitButton: {
+    backgroundColor: '#34C759',
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+    borderRadius: 8,
+    justifyContent: 'center',
+    alignItems: 'center',
+    minWidth: 80,
+    height: 48,
+    marginTop: 24,
+  },
+  submitButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
   },
 });
