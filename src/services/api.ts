@@ -20,7 +20,7 @@ export class ApiClient {
     options: RequestInit = {}
   ): Promise<T> {
     const url = `${this.baseURL}${endpoint}`;
-    
+
     const config: RequestInit = {
       ...options,
       headers: {
@@ -38,12 +38,29 @@ export class ApiClient {
       const response = await fetch(url, config);
       clearTimeout(timeoutId);
 
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.message || `HTTP ${response.status}: ${response.statusText}`);
+      // Parse the response
+      const data = await response.json();
+
+      // Handle backend's custom response structure
+      if (data && typeof data === 'object' && 'status' in data) {
+        // Check if status indicates an error
+        if (data.status === 'UNAUTHORIZED') {
+          throw new Error('UNAUTHORIZED');
+        } else if (data.status === 'INTERNAL_SERVER_ERROR') {
+          throw new Error('INTERNAL_SERVER_ERROR');
+        } else if (data.status === 'BAD_REQUEST') {
+          throw new Error('BAD_REQUEST');
+        }
+        // For OK status, return the data as-is
+        return data as T;
       }
 
-      return await response.json();
+      // If response is not OK and doesn't have custom structure
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+      }
+
+      return data as T;
     } catch (error) {
       clearTimeout(timeoutId);
       if (error instanceof Error) {

@@ -1,6 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient } from './api';
-import { AuthCredentials, SignUpCredentials, User, LoginResponse, SignUpResponse, DisplayNameVerificationResponse, EmailVerificationResponse, EmailVerificationCodeSentResponse } from '../types';
+import { AuthCredentials, SignUpCredentials, User, LoginResponse, SignUpResponse, DisplayNameVerificationResponse, EmailVerificationResponse, EmailVerificationCodeSentResponse, BackendResponse, LoginData } from '../types';
 
 const TOKEN_KEY = 'auth_token';
 const USER_KEY = 'user_data';
@@ -24,18 +24,37 @@ export const createUser = async (credentials: SignUpCredentials): Promise<SignUp
 };
 
 export const signInUser = async (credentials: AuthCredentials): Promise<{ user: User; token: string }> => {
-  const response = await apiClient.post<LoginResponse>('/auth/login', {
+  const response = await apiClient.post<BackendResponse<string>>('/auth/login', {
     email: credentials.email,
     password: credentials.password,
   });
 
-  // Store token and user data
+  // Check response status
+  if (response.status !== 'OK' || !response.data) {
+    throw new Error('Login failed: Invalid credentials');
+  }
+
+  // Parse the data string which contains the actual login data
+  const loginData: LoginData = JSON.parse(response.data);
+
+  // Create user object from login data
+  const user: User = {
+    id: loginData.email, // Using email as ID since backend doesn't provide separate ID
+    email: loginData.email,
+    displayName: loginData.name,
+    emailVerified: true, // Assuming verified if login is successful
+  };
+
+  // Store access token and user data
   await Promise.all([
-    AsyncStorage.setItem(TOKEN_KEY, response.token),
-    AsyncStorage.setItem(USER_KEY, JSON.stringify(response.user)),
+    AsyncStorage.setItem(TOKEN_KEY, loginData.access_token),
+    AsyncStorage.setItem(USER_KEY, JSON.stringify(user)),
   ]);
 
-  return response;
+  return {
+    user,
+    token: loginData.access_token,
+  };
 };
 
 export const signOutUser = async (): Promise<void> => {

@@ -91,8 +91,16 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
         payload: { user: response.user, token: response.token } 
       });
     } catch (error) {
-      const message = error instanceof Error ? error.message : 'Sign in failed';
-      dispatch({ type: 'SET_ERROR', payload: message });
+      const message = error.message;
+      
+      switch (message) {
+        case "UNAUTHORIZED":
+          dispatch({ type: 'SET_ERROR', payload: 'Incorrect username or password.'}); 
+          break;
+        default:
+          dispatch({ type: 'SET_ERROR', payload: 'Login failed Please try later'}); 
+          break;
+      }
     }
   };
 

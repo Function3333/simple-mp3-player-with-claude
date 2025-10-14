@@ -34,6 +34,19 @@ export interface AuthContextType extends AuthState {
 }
 
 // Backend API response types
+export interface BackendResponse<T = any> {
+  status: 'OK' | 'UNAUTHORIZED' | 'INTERNAL_SERVER_ERROR' | 'BAD_REQUEST';
+  result: string | null;
+  data: T | null;
+}
+
+export interface LoginData {
+  access_token: string;
+  refresh_token: string;
+  name: string;
+  email: string;
+}
+
 export interface LoginResponse {
   user: User;
   token: string;
