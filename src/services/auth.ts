@@ -2,7 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { apiClient } from './api';
 import { AuthCredentials, SignUpCredentials, User, LoginResponse, SignUpResponse, DisplayNameVerificationResponse, EmailVerificationResponse, EmailVerificationCodeSentResponse, BackendResponse, LoginData } from '../types';
 
-const TOKEN_KEY = 'auth_token';
+const ACCESS_TOKEN_KEY = 'access_token';
+const REFRESH_TOKEN_KEY = 'refresh_token';
 const USER_KEY = 'user_data';
 
 export const createUser = async (credentials: SignUpCredentials): Promise<SignUpResponse> => {
@@ -47,9 +48,18 @@ export const signInUser = async (credentials: AuthCredentials): Promise<{ user: 
 
   // Store access token and user data
   await Promise.all([
-    AsyncStorage.setItem(TOKEN_KEY, loginData.access_token),
+    AsyncStorage.setItem(ACCESS_TOKEN_KEY, loginData.access_token),
+    AsyncStorage.setItem(REFRESH_TOKEN_KEY, loginData.refresh_token),
     AsyncStorage.setItem(USER_KEY, JSON.stringify(user)),
   ]);
+
+  const storageUser = await AsyncStorage.getItem(USER_KEY);
+  const storageAccessToken = await AsyncStorage.getItem(ACCESS_TOKEN_KEY);
+  const storageRefreshToken = await AsyncStorage.getItem(REFRESH_TOKEN_KEY);
+  
+  console.log(`Storage User : ${storageUser}`);
+  console.log(`Storage Access Token : ${storageAccessToken}`);
+  console.log(`Storage Refresh Token : ${storageRefreshToken}`);
 
   return {
     user,
@@ -58,7 +68,7 @@ export const signInUser = async (credentials: AuthCredentials): Promise<{ user: 
 };
 
 export const signOutUser = async (): Promise<void> => {
-  const token = await AsyncStorage.getItem(TOKEN_KEY);
+  const token = await AsyncStorage.getItem(ACCESS_TOKEN_KEY);
   
   if (token) {
     try {
@@ -72,13 +82,14 @@ export const signOutUser = async (): Promise<void> => {
 
   // Clear stored data
   await Promise.all([
-    AsyncStorage.removeItem(TOKEN_KEY),
+    AsyncStorage.removeItem(ACCESS_TOKEN_KEY),
+    AsyncStorage.removeItem(REFRESH_TOKEN_KEY),
     AsyncStorage.removeItem(USER_KEY),
   ]);
 };
 
 export const sendEmailVerification = async (): Promise<void> => {
-  const token = await AsyncStorage.getItem(TOKEN_KEY);
+  const token = await AsyncStorage.getItem(ACCESS_TOKEN_KEY);
   
   if (!token) {
     throw new Error('No user is currently signed in');
@@ -94,7 +105,7 @@ export const resetPassword = async (email: string): Promise<void> => {
 export const getCurrentUser = async (): Promise<{ user: User; token: string } | null> => {
   try {
     const [token, userData] = await Promise.all([
-      AsyncStorage.getItem(TOKEN_KEY),
+      AsyncStorage.getItem(ACCESS_TOKEN_KEY),
       AsyncStorage.getItem(USER_KEY),
     ]);
 
@@ -111,7 +122,7 @@ export const getCurrentUser = async (): Promise<{ user: User; token: string } | 
     } catch (error) {
       // Token is invalid, clear storage
       await Promise.all([
-        AsyncStorage.removeItem(TOKEN_KEY),
+        AsyncStorage.removeItem(ACCESS_TOKEN_KEY),
         AsyncStorage.removeItem(USER_KEY),
       ]);
       return null;
@@ -123,7 +134,7 @@ export const getCurrentUser = async (): Promise<{ user: User; token: string } | 
 };
 
 export const updateUserProfile = async (updates: Partial<User>): Promise<User> => {
-  const token = await AsyncStorage.getItem(TOKEN_KEY);
+  const token = await AsyncStorage.getItem(ACCESS_TOKEN_KEY);
 
   if (!token) {
     throw new Error('No user is currently signed in');
