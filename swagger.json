@@ -589,69 +589,6 @@
         }
       }
     },
-    "/playlist/song": {
-      "post": {
-        "tags": ["User Playlist"],
-        "summary": "Add song to user's playlist",
-        "description": "Adds a new song to the authenticated user's personal playlist",
-        "security": [
-          {
-            "BearerAuth": []
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/Song"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Song added to playlist successfully",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string",
-                      "example": "Song added to playlist"
-                    },
-                    "playlist": {
-                      "$ref": "#/components/schemas/Playlist"
-                    }
-                  }
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Unauthorized - Invalid token",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          },
-          "400": {
-            "description": "Invalid request parameters",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ApiError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
     "/playlist/song/{songId}": {
       "delete": {
         "tags": ["User Playlist"],

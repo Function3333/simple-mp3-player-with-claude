@@ -53,15 +53,9 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ navigation }) =>
       'Choose an action',
       [
         { text: 'Cancel', style: 'cancel' },
-        { text: 'Add to Playlist', onPress: () => handleAddToPlaylist(song) },
         { text: 'Remove from Playlist', onPress: () => handleRemoveFromPlaylist(song) },
       ]
     );
-  };
-
-  const handleAddToPlaylist = (song: Song) => {
-    // TODO: Implement add to playlist functionality
-    Alert.alert('Info', 'Add to playlist functionality coming soon!');
   };
 
   const handleRemoveFromPlaylist = (song: Song) => {

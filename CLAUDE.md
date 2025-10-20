@@ -95,10 +95,10 @@ Sample songs are defined in `src/assets/sampleSongs.ts` with placeholder URLs. R
 
 ### Playlist Model
 - Each user has one personal playlist
-- No library, multiple playlists, or shuffle functionality
+- No library, multiple playlists, shuffle, or add-to-playlist functionality
 - Sequential playback with next/previous track controls
-- Functions available: `addSongToPlaylist()` and `removeSongFromPlaylist()`
-- To be implemented with backend API endpoints
+- Only function available: `removeSongFromPlaylist(songId)` - to remove songs from the playlist
+- To be implemented with backend API endpoint
 
 ## Git Commit Message Convention
 

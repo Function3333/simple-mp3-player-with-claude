@@ -233,12 +233,7 @@ export const useAudioPlayer = () => {
     await loadSong(prevSong);
   }, [state.currentPlaylist, state.currentIndex, loadSong]);
 
-  // User playlist management functions (each user has one playlist)
-  const addSongToPlaylist = useCallback(async (song: Song): Promise<void> => {
-    // TODO: Implement with backend API
-    console.log('Adding song to user playlist:', song.title);
-  }, []);
-
+  // User playlist management function (each user has one playlist)
   const removeSongFromPlaylist = useCallback(async (songId: string): Promise<void> => {
     // TODO: Implement with backend API
     console.log('Removing song from user playlist:', songId);
@@ -255,7 +250,6 @@ export const useAudioPlayer = () => {
     nextSong,
     previousSong,
     loadPlaylist,
-    addSongToPlaylist,
     removeSongFromPlaylist,
   };
 };

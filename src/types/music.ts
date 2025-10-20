@@ -35,6 +35,5 @@ export interface AudioPlayerContextType extends PlaybackState {
   nextSong: () => Promise<void>;
   previousSong: () => Promise<void>;
   loadPlaylist: (playlist: Playlist) => void;
-  addSongToPlaylist: (song: Song) => Promise<void>;
   removeSongFromPlaylist: (songId: string) => Promise<void>;
 }
