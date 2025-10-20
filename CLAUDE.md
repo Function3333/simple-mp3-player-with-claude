@@ -49,7 +49,8 @@ npx expo run:android
 
 **Audio Player** (`src/hooks/useAudioPlayer.ts`):
 - Custom hook managing audio playback using Expo AV
-- Handles playlist management, track progression, volume control
+- Each user has one personal playlist (no library or shuffle functionality)
+- Handles sequential track progression, volume control, and song playback
 - Audio session configuration for background playback
 - Position tracking with 1-second intervals
 
@@ -91,6 +92,13 @@ Uses Expo AV with audio session configured for:
 
 ### Sample Data
 Sample songs are defined in `src/assets/sampleSongs.ts` with placeholder URLs. Real implementation would need actual audio file URLs or local file access.
+
+### Playlist Model
+- Each user has one personal playlist
+- No library, multiple playlists, or shuffle functionality
+- Sequential playback with next/previous track controls
+- Functions available: `addSongToPlaylist()` and `removeSongFromPlaylist()`
+- To be implemented with backend API endpoints
 
 ## Git Commit Message Convention
 

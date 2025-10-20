@@ -69,29 +69,6 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ navigation }) =>
     Alert.alert('Info', 'Remove from playlist functionality coming soon!');
   };
 
-  const handleCreatePlaylist = () => {
-    Alert.prompt(
-      'Create Playlist',
-      'Enter playlist name:',
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Create',
-          onPress: async (name) => {
-            if (name && name.trim()) {
-              try {
-                await audioPlayer.createPlaylist(name.trim());
-                Alert.alert('Success', 'Playlist created!');
-              } catch (error) {
-                Alert.alert('Error', 'Failed to create playlist');
-              }
-            }
-          },
-        },
-      ],
-      'plain-text'
-    );
-  };
 
   const onRefresh = React.useCallback(() => {
     setRefreshing(true);
@@ -112,19 +89,12 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ navigation }) =>
 
   const renderHeader = () => (
     <View style={styles.header}>
-      <View style={styles.playlistInfo}>
-        <Text style={styles.playlistTitle}>
-          {audioPlayer.currentPlaylist?.name || 'My Playlist'}
-        </Text>
-        <Text style={styles.songCount}>
-          {audioPlayer.currentPlaylist?.songs.length || 0} songs
-        </Text>
-      </View>
-      
-      <TouchableOpacity style={styles.shuffleButton} onPress={() => {}}>
-        <Ionicons name="shuffle" size={20} color="#007AFF" />
-        <Text style={styles.shuffleText}>Shuffle</Text>
-      </TouchableOpacity>
+      <Text style={styles.playlistTitle}>
+        {audioPlayer.currentPlaylist?.name || 'My Playlist'}
+      </Text>
+      <Text style={styles.songCount}>
+        {audioPlayer.currentPlaylist?.songs.length || 0} songs
+      </Text>
     </View>
   );
 
@@ -133,24 +103,13 @@ export const PlaylistScreen: React.FC<PlaylistScreenProps> = ({ navigation }) =>
       <Ionicons name="musical-notes-outline" size={64} color="#8E8E93" />
       <Text style={styles.emptyTitle}>No Songs</Text>
       <Text style={styles.emptySubtitle}>
-        Add some songs to your playlist to get started
+        Your playlist is empty. Add some songs to get started!
       </Text>
-      <TouchableOpacity style={styles.addButton} onPress={handleCreatePlaylist}>
-        <Ionicons name="add" size={24} color="#FFFFFF" />
-        <Text style={styles.addButtonText}>Create Playlist</Text>
-      </TouchableOpacity>
     </View>
   );
 
   return (
     <SafeAreaView style={styles.container}>
-      <View style={styles.topHeader}>
-        <Text style={styles.screenTitle}>Library</Text>
-        <TouchableOpacity onPress={handleCreatePlaylist}>
-          <Ionicons name="add" size={24} color="#007AFF" />
-        </TouchableOpacity>
-      </View>
-
       <FlatList
         data={audioPlayer.currentPlaylist?.songs || []}
         renderItem={renderSongItem}
@@ -172,21 +131,6 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: '#F2F2F7',
   },
-  topHeader: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5EA',
-  },
-  screenTitle: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#000000',
-  },
   listContainer: {
     paddingTop: 16,
     paddingBottom: 100, // Space for tab bar
@@ -194,9 +138,6 @@ const styles = StyleSheet.create({
   header: {
     paddingHorizontal: 20,
     paddingVertical: 20,
-  },
-  playlistInfo: {
-    marginBottom: 20,
   },
   playlistTitle: {
     fontSize: 24,
@@ -207,21 +148,6 @@ const styles = StyleSheet.create({
   songCount: {
     fontSize: 16,
     color: '#8E8E93',
-  },
-  shuffleButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#E8F4FD',
-    paddingHorizontal: 20,
-    paddingVertical: 12,
-    borderRadius: 25,
-    alignSelf: 'flex-start',
-  },
-  shuffleText: {
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#007AFF',
   },
   emptyContainer: {
     alignItems: 'center',
@@ -240,21 +166,6 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#8E8E93',
     textAlign: 'center',
-    marginBottom: 32,
     lineHeight: 22,
-  },
-  addButton: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#007AFF',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 25,
-  },
-  addButtonText: {
-    marginLeft: 8,
-    fontSize: 16,
-    fontWeight: '600',
-    color: '#FFFFFF',
   },
 });

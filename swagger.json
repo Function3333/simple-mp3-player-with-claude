@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "React Native MP3 Player - External APIs Documentation",
-    "description": "Comprehensive documentation of all external APIs used by the React Native MP3 Player application",
-    "version": "2.0.0",
+    "description": "Comprehensive documentation of all external APIs used by the React Native MP3 Player application. Each user has one personal playlist.",
+    "version": "2.1.0",
     "contact": {
       "name": "MP3 Player Development Team"
     }
@@ -555,6 +555,167 @@
         }
       }
     },
+    "/playlist": {
+      "get": {
+        "tags": ["User Playlist"],
+        "summary": "Get user's playlist",
+        "description": "Retrieves the authenticated user's personal playlist with all songs",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "User playlist retrieved successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Playlist"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/playlist/song": {
+      "post": {
+        "tags": ["User Playlist"],
+        "summary": "Add song to user's playlist",
+        "description": "Adds a new song to the authenticated user's personal playlist",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Song"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Song added to playlist successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Song added to playlist"
+                    },
+                    "playlist": {
+                      "$ref": "#/components/schemas/Playlist"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Invalid request parameters",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/playlist/song/{songId}": {
+      "delete": {
+        "tags": ["User Playlist"],
+        "summary": "Remove song from user's playlist",
+        "description": "Removes a song from the authenticated user's personal playlist",
+        "security": [
+          {
+            "BearerAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "songId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Song ID to remove"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Song removed from playlist successfully",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "example": "Song removed from playlist"
+                    },
+                    "playlist": {
+                      "$ref": "#/components/schemas/Playlist"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized - Invalid token",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Song not found in playlist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/misc/sounds/{filename}": {
       "get": {
         "tags": ["Audio Files"],
@@ -771,6 +932,38 @@
           }
         },
         "required": ["id", "title", "artist", "duration", "uri"]
+      },
+      "Playlist": {
+        "type": "object",
+        "description": "User playlist model - each user has one personal playlist",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Unique playlist identifier"
+          },
+          "name": {
+            "type": "string",
+            "description": "Playlist name",
+            "example": "My Playlist"
+          },
+          "songs": {
+            "type": "array",
+            "description": "Array of songs in the playlist",
+            "items": {
+              "$ref": "#/components/schemas/Song"
+            }
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Playlist creation date"
+          },
+          "userId": {
+            "type": "string",
+            "description": "Owner user ID"
+          }
+        },
+        "required": ["id", "name", "songs", "createdAt", "userId"]
       }
     },
     "securitySchemes": {
@@ -791,6 +984,10 @@
     {
       "name": "Backend Authentication",
       "description": "Backend authentication API endpoints for user management using JWT tokens"
+    },
+    {
+      "name": "User Playlist",
+      "description": "User playlist management endpoints - each user has one personal playlist"
     },
     {
       "name": "Audio Files",

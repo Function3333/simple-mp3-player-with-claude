@@ -233,27 +233,15 @@ export const useAudioPlayer = () => {
     await loadSong(prevSong);
   }, [state.currentPlaylist, state.currentIndex, loadSong]);
 
-  // Placeholder functions for playlist management (to be implemented with backend)
-  const addToPlaylist = useCallback(async (playlistId: string, song: Song): Promise<void> => {
-    // TODO: Implement with backend/local storage
-    console.log('Adding song to playlist:', playlistId, song.title);
+  // User playlist management functions (each user has one playlist)
+  const addSongToPlaylist = useCallback(async (song: Song): Promise<void> => {
+    // TODO: Implement with backend API
+    console.log('Adding song to user playlist:', song.title);
   }, []);
 
-  const createPlaylist = useCallback(async (name: string): Promise<Playlist> => {
-    // TODO: Implement with backend/local storage
-    const newPlaylist: Playlist = {
-      id: Date.now().toString(),
-      name,
-      songs: [],
-      createdAt: new Date(),
-      userId: 'current-user', // Get from auth context
-    };
-    return newPlaylist;
-  }, []);
-
-  const deletePlaylist = useCallback(async (playlistId: string): Promise<void> => {
-    // TODO: Implement with backend/local storage
-    console.log('Deleting playlist:', playlistId);
+  const removeSongFromPlaylist = useCallback(async (songId: string): Promise<void> => {
+    // TODO: Implement with backend API
+    console.log('Removing song from user playlist:', songId);
   }, []);
 
   return {
@@ -267,8 +255,7 @@ export const useAudioPlayer = () => {
     nextSong,
     previousSong,
     loadPlaylist,
-    addToPlaylist,
-    createPlaylist,
-    deletePlaylist,
+    addSongToPlaylist,
+    removeSongFromPlaylist,
   };
 };
